@@ -1,0 +1,22 @@
+flowchart TB
+    APP["App Shell + React Router"]
+
+    subgraph FEATURES["Three independent feature modules"]
+        direction LR
+        D["Dataset Explorer<br/>Container + Presenter"]
+        T["Health Trajectories<br/>Container + Presenter"]
+        M["Model Comparison<br/>Container + Presenter"]
+    end
+
+    STORE["Redux store<br/>selectedParticipantId + API cache"]
+    API["RTK Query baseApi<br/>feature endpoints"]
+    MSW["MSW mock API"]
+    DATA["Synthetic data"]
+
+    APP --> FEATURES
+    D -- "select participant" --> STORE
+    STORE -- "selected ID" --> T
+    FEATURES -- "data requests" --> API
+    API -. "cache in store" .-> STORE
+    API --> MSW
+    MSW --> DATA
