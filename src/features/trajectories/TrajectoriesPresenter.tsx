@@ -4,13 +4,20 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { PageHeading } from '../../shared/components/PageHeading';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/components/States';
 import type { MethodValue, Trajectory } from '../../shared/types';
-
-type Props = { id: string; ids: string[]; data?: Trajectory; loading: boolean; error: boolean; onSelect: (id: string) => void; onDemoError: () => void; onRetry: () => void };
+type Props = {
+    id: string;
+    ids: string[];
+    data?: Trajectory;
+    loading: boolean;
+    error: boolean;
+    onSelect: (id: string) => void;
+    onDemoError: () => void;
+    onRetry: () => void;
+};
 const displayMethod = (method: MethodValue) => method === null ? <Badge color="gray" variant="outline">Missing</Badge> : method === 'No use' ? <Badge color="gray" variant="light">No use</Badge> : <Badge color="teal" variant="light">{method}</Badge>;
-
 export function TrajectoriesPresenter({ id, ids, data, loading, error, onSelect, onDemoError, onRetry }: Props) {
-  const rounds = data?.participant.rounds ?? [];
-  return <><PageHeading eyebrow="02 / HEALTH TRAJECTORIES" title="Follow the trajectory" description="View mental health scores and recorded method responses across five study rounds." badge="Explore dataset"/>
+    const rounds = data?.participant.rounds ?? [];
+    return <><PageHeading eyebrow="02 / HEALTH TRAJECTORIES" title="Follow the trajectory" description="View mental health scores and recorded method responses across five study rounds." badge="Explore dataset"/>
     <Card withBorder className="panel-card" mb={24}><Group justify="space-between" align="end"><Select label="Participant" description="Selected ID is shared across feature modules" data={ids} value={id} onChange={v => v && onSelect(v)} searchable w={{ base: '100%', sm: 260 }}/><Button size="xs" variant="subtle" color="gray" leftSection={<IconTestPipe size={14}/>} onClick={onDemoError}>Test error</Button></Group></Card>
     {error ? <ErrorState onRetry={onRetry}/> : loading || !data ? <LoadingState label={`Loading ${id}…`}/> : <>
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md" mb={24}>

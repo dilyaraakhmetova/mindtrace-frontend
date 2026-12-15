@@ -1,91 +1,105 @@
 # MindTrace — Frontend for Longitudinal Health Analytics
 
-A small, frontend-only research analytics SPA built to demonstrate a modular React architecture. **Every participant, score, method history, and model metric is synthetic.** This is an architecture demonstration, not a clinical tool or a trained ML system.
+A modular React SPA with three demo roles and synthetic study records. Authentication, role rules and data writes are simulated by MSW in the browser. There is no backend or real ML. Reloading the page signs out and resets all demo changes; sign-out alone keeps changes until reload.
 
-## Run
+## Run and verify
 
-Requirements: Node.js 20.19+ (or 22.12+) and npm.
+Node.js 20.19+ or 22.12+ and npm:
 
-```bash
-npm install
+```sh
+npm ci
 npm run dev
-```
-
-Open the local URL printed by Vite (normally `http://localhost:5173`). Other commands:
-
-```bash
-npm run typecheck
 npm run build
+npm test
 npm run preview
 ```
 
-The mock API is intercepted by an MSW service worker in the browser. It works in both Vite development and the built preview. No backend, database, login, or real ML model is required. If requests do not load after installation, reload the page once so the service worker can take control.
+Open the Vite URL. MSW starts before React in development and preview. Use only one tab while demonstrating writes; each tab has its own mock state.
 
-## Functional requirements
+## Demo accounts
 
-| Feature | Responsibility |
-| --- | --- |
-| Dataset Explorer | Cohort summary, participant table, ID search, region/age/latest-method filters, pagination, and navigation to a participant. A search with no matches displays the empty state. |
-| Health Trajectories | Select a participant, inspect mental health score across five rounds, inspect recorded method responses, and see observation/change counts. |
-| Model Comparison | Compare nested M1–M4 feature sets, switch MAE/RMSE/R², and see the M3→M4 metric difference. All values are illustrative. |
+All accounts use password `mindtrace-demo`.
 
-The Dataset Explorer table has one row per participant; round-level records appear in Health Trajectories. **Missing** means no response was recorded. **No use** is a recorded response and is never treated as missing. A method change is counted only when two adjacent rounds both have a recorded response and the responses differ; no history is inferred through a gap.
+| Role | Email | Capabilities |
+| --- | --- | --- |
+| Participant | participant@mindtrace.demo | Own dashboard and MT-001 trajectory, own task status, own notifications, profile and preferences |
+| Researcher | researcher@mindtrace.demo | Cohort dashboard, dataset search/filter/pagination, all trajectories, model comparison, task creation and assignment |
+| Administrator | admin@mindtrace.demo | Researcher capabilities plus user role administration |
 
-## Architecture
+User administration prevents changing the current administrator's role and assigning participant access to an account without a linked study record. Route guards and mock handlers both check access. These are demonstrative rules, not a security boundary for real data. No registration, password recovery, external auth service or email delivery is implemented.
 
-The [architecture diagram](docs/architecture.png) is also available as an [editable draw.io file](docs/architecture.drawio) and [Mermaid source](docs/architecture.mmd).
+## Features
 
-```mermaid
-flowchart LR
-  Router[React Router + App shell] --> D[Dataset Explorer]
-  Router --> T[Health Trajectories]
-  Router --> M[Model Comparison]
-  D --> Store[Redux selection: selectedParticipantId]
-  T --> Store
-  D --> API[RTK Query baseApi]
-  T --> API
-  M --> API
-  API --> MSW[MSW mock REST API]
-  MSW --> Data[Synthetic data]
-  D --> Shared[Shared UI, hooks, types]
-  T --> Shared
-  M --> Shared
-```
+- Authentication and profile: sign in/out, invalid-credential feedback, display-name editing and current role.
+- Dashboard and analytics: role-specific participant/score totals, task totals and a round score chart.
+- Task management: create, assign, set due dates, filter status and update Todo/In progress/Done. Participants update only their own tasks.
+- Data visualization: Dataset Explorer, Health Trajectories and Model Comparison preserve the original synthetic analytics workflows.
+- Notifications and settings: assignments generate in-app notices; mark notices read; unread count in navigation; light/dark theme and reminder-badge preference.
+- User administration: list demo users and change eligible roles.
 
-Each feature has a **Container** for queries and event/state coordination, a **Presenter** for rendering, and an endpoint injection file. Features do not import each other's private code. A shared participant-list endpoint is available to both Dataset Explorer and Health Trajectories. The app shell owns routing. Redux Toolkit owns only the cross-feature selected participant ID; RTK Query owns server-state caching and loading/error status. This keeps state updates predictable and avoids copying API data into Redux slices. Mantine supplies accessible UI primitives; Recharts handles charts; MSW supplies realistic asynchronous HTTP responses.
+Missing means unrecorded; No use is a recorded response. Charts preserve score gaps. Method changes count only adjacent recorded responses. M1–M4 metrics are illustrative.
+
+## Architecture and project structure
+
+![Architecture](docs/architecture.png)
+
+[Editable draw.io](docs/architecture.drawio) · [Mermaid source](docs/architecture.mmd)
 
 ```text
-src/
-├── app/                 # App shell, routes, Redux store and typed hooks
-├── features/
-│   ├── dataset/         # Dataset Container, Presenter, summary endpoint
-│   ├── trajectories/    # Trajectory Container, Presenter, detail endpoint
-│   └── models/          # Model Container, Presenter, comparison endpoint
-├── shared/
-│   ├── api/             # baseApi, shared participant endpoint, MSW handlers
-│   ├── components/      # Reusable loading, error, empty and heading UI
-│   ├── data/            # Deterministic synthetic fixture and change counting
-│   └── types/           # Shared domain types
-└── main.tsx             # Providers and MSW startup
+src/app/                 App composition, lazy routes, guards, Redux store
+src/features/auth/       Sign-in Container and Presenter
+src/features/dashboard/  Dashboard Container, Presenter and injected endpoints
+src/features/dataset/    Dataset Container, Presenter and injected endpoints
+src/features/trajectories/ Individual charts and injected endpoints
+src/features/models/     Model comparison and injected endpoints
+src/features/tasks/      Task coordination, forms and injected endpoints
+src/features/notifications/ In-app notices and injected endpoints
+src/features/settings/   Profile/preferences UI and injected endpoints
+src/features/users/      Role administration UI
+src/shared/api/          One baseApi, identity/user directory services, MSW handlers
+src/shared/model/        Session slice
+src/shared/hooks/        Reusable useDemoRequest error/retry logic
+src/shared/components/   Loading/error/empty states and request layout
+src/shared/types/        Shared domain contracts
+src/shared/data/         Synthetic longitudinal fixtures
+scripts/verify.mjs       Mock API integration checks
 ```
 
-### Four mock GET endpoints
+Containers coordinate queries, mutations and events. Presenters receive data and callbacks and own only form input state. Features share contracts and services without importing another feature's private files. The shell composes feature entry points. Redux holds session identity and selectedParticipantId; RTK Query owns API cache. Logout resets the API cache before another account signs in.
 
-| Route | Returns |
-| --- | --- |
-| `/api/dataset/summary` | Cohort totals |
-| `/api/participants?search=&region=&age=&method=&page=` | Filtered/paginated directory |
-| `/api/participants/:id/trajectory` | Scores, methods and derived observation counts |
-| `/api/models/comparison` | M1–M4 configurations and illustrative metrics |
+A task mutation invalidates Tasks, Dashboard and Notifications tags, so independent screens receive current data. Selecting a dataset row writes selectedParticipantId and opens Health Trajectories. Settings update the shell theme and notification badge through shared cached state.
 
-Responses have a short artificial delay to make loading visible. Each screen includes a **Test error** action; its request returns HTTP 503, and **Retry** returns to the successful request. ID search with no matches shows an empty state. `MT-048` has no recorded scores or methods to demonstrate missing data.
+## Mock HTTP contract
 
-## Architectural evaluation
+| Method | Route | Purpose |
+| --- | --- | --- |
+| POST | /api/auth/login | Validate demo credentials |
+| GET | /api/auth/session | Current demo account |
+| POST | /api/auth/logout | End session |
+| PATCH | /api/profile | Update display name |
+| GET | /api/dashboard | Role-scoped totals and chart |
+| GET | /api/dataset/summary | Cohort totals |
+| GET | /api/participants | Search, region, age, method, page and pageSize |
+| GET | /api/participants/:id/trajectory | Individual observations |
+| GET | /api/models/comparison | Illustrative M1–M4 results |
+| GET, POST | /api/tasks | List or create tasks |
+| PATCH | /api/tasks/:id | Update status |
+| GET | /api/notifications | Own in-app notices |
+| PATCH | /api/notifications/:id | Mark own notice read |
+| GET, PATCH | /api/settings | Own appearance and badge preferences |
+| GET | /api/users | User directory for assignment/admin |
+| PATCH | /api/users/:id | Admin changes an eligible role |
 
-Feature-based organization localizes most edits: a new model view, for example, can change its Presenter and endpoint file without changing the dataset feature. The Container/Presenter boundary makes rendering responsibilities clear. A layer-based alternative (`components/`, `services/`, `pages/` across the whole app) is simple initially, but a feature change often spans several distant folders and makes ownership less obvious. A second alternative is putting all state in one global Redux slice; that would duplicate RTK Query's cache and require manual loading/error bookkeeping.
+Read screens offer Test error (503) and Retry. Query delays expose loading; successful data and empty filters have distinct views. Mutations validate input and display failure feedback.
 
-This prototype has intentional limits. All fixtures live in the client bundle, endpoints are read-only, and no persistence or privacy controls exist. If real data is introduced, the MSW handlers should be replaced by a secured service and data contracts validated at the boundary. With many more features, the shared folder and route bundle would need stricter ownership rules and code splitting. The demonstration metrics are not evidence that a method history improves prediction.
+## Design evaluation
 
-## Demonstration
+Feature folders localize changes and make module responsibilities visible. Container/Presenter keeps fetching outside rendering. Redux Toolkit and RTK Query avoid manually duplicating response and loading state. React Router defines navigation and role guards; Mantine supplies controls and responsive layout; Recharts draws charts; MSW makes async behavior testable without a server; TypeScript checks props and data contracts.
 
-Open Dataset Explorer and select a participant to see the shared selection in Health Trajectories. Switch between model metrics in Model Comparison. Search for a nonexistent ID to see the empty state, then use **Test error** and **Retry** to inspect request failure and recovery.
+A layer-based alternative groups all components and services globally. It needs fewer folders initially, but one feature change spreads across those folders. Context alone can share identity but requires separate response caching and error handling. The chosen approach adds endpoint/tag conventions and some Container/Presenter boilerplate.
+
+At larger scale, keep shared service ownership explicit, split growing mock handlers by domain, add contract validation, and keep invalidation tags narrow. Lazy feature routes already split bundles. Real deployment needs server-side authentication/authorization, persistent storage, audit records and secure data processing. The role names match the separate ASA context design; that design's ML, external auth, questionnaire and delivery services remain future system architecture, not claims about this prototype.
+
+## Criteria and demonstration
+
+See [requirements mapping](docs/criteria.md) and [oral demonstration](docs/demo.md). The updated technical report is supplied separately so source control does not publish a student's personal report automatically.

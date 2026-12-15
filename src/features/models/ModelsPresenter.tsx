@@ -4,17 +4,23 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { PageHeading } from '../../shared/components/PageHeading';
 import { ErrorState, LoadingState } from '../../shared/components/States';
 import type { Metric, ModelComparison } from '../../shared/types';
-
-type Props = { data?: ModelComparison; metric: Metric; onMetricChange: (metric: Metric) => void; loading: boolean; error: boolean; onDemoError: () => void; onRetry: () => void };
+type Props = {
+    data?: ModelComparison;
+    metric: Metric;
+    onMetricChange: (metric: Metric) => void;
+    loading: boolean;
+    error: boolean;
+    onDemoError: () => void;
+    onRetry: () => void;
+};
 const labels: Record<Metric, string> = { mae: 'MAE', rmse: 'RMSE', r2: 'R²' };
 const descriptions: Record<Metric, string> = { mae: 'Mean absolute error · lower is better', rmse: 'Root mean squared error · lower is better', r2: 'Explained variance · higher is better' };
-
 export function ModelsPresenter({ data, metric, onMetricChange, loading, error, onDemoError, onRetry }: Props) {
-  const m3 = data?.models.find(m => m.id === 'M3');
-  const m4 = data?.models.find(m => m.id === 'M4');
-  const delta = m3 && m4 ? m4[metric] - m3[metric] : 0;
-  const improvement = metric === 'r2' ? delta : -delta;
-  return <><PageHeading eyebrow="03 / MODEL COMPARISON" title="Compare feature sets" description="See how four nested, illustrative model configurations differ across evaluation metrics."/>
+    const m3 = data?.models.find(m => m.id === 'M3');
+    const m4 = data?.models.find(m => m.id === 'M4');
+    const delta = m3 && m4 ? m4[metric] - m3[metric] : 0;
+    const improvement = metric === 'r2' ? delta : -delta;
+    return <><PageHeading eyebrow="03 / MODEL COMPARISON" title="Compare feature sets" description="See how four nested, illustrative model configurations differ across evaluation metrics."/>
     {error ? <ErrorState onRetry={onRetry}/> : loading || !data ? <LoadingState label="Loading illustrative model results…"/> : <>
       <SimpleGrid cols={{ base: 1, lg: 3 }} spacing="lg" mb={24}>
         <Card withBorder className="panel-card" style={{ gridColumn: 'span 2' }}><Group justify="space-between" align="start" mb="lg"><Box><Title order={3}>Performance overview</Title><Text size="xs" c="dimmed" mt={4}>{descriptions[metric]}</Text></Box><SegmentedControl size="xs" value={metric} onChange={v => onMetricChange(v as Metric)} data={[{ value: 'mae', label: 'MAE' }, { value: 'rmse', label: 'RMSE' }, { value: 'r2', label: 'R²' }]}/></Group><Box h={270}><ResponsiveContainer width="100%" height="100%"><BarChart data={data.models} margin={{ top: 10, right: 18, left: -18, bottom: 5 }}><CartesianGrid stroke="#edf0ef" vertical={false}/><XAxis dataKey="id" axisLine={false} tickLine={false} tick={{ fill: '#687773', fontSize: 12 }}/><YAxis domain={metric === 'r2' ? [0, 0.6] : [0, 'auto']} axisLine={false} tickLine={false} tick={{ fill: '#687773', fontSize: 12 }}/><Tooltip formatter={(v) => [v, labels[metric]]}/><Bar dataKey={metric} fill="#0c8874" radius={[6, 6, 0, 0]} maxBarSize={72}/></BarChart></ResponsiveContainer></Box></Card>

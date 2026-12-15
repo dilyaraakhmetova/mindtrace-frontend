@@ -1,22 +1,20 @@
 flowchart TB
-    APP["App Shell + React Router"]
-
-    subgraph FEATURES["Three independent feature modules"]
-        direction LR
-        D["Dataset Explorer<br/>Container + Presenter"]
-        T["Health Trajectories<br/>Container + Presenter"]
-        M["Model Comparison<br/>Container + Presenter"]
-    end
-
-    STORE["Redux store<br/>selectedParticipantId + API cache"]
-    API["RTK Query baseApi<br/>feature endpoints"]
-    MSW["MSW mock API"]
-    DATA["Synthetic data"]
-
-    APP --> FEATURES
-    D -- "select participant" --> STORE
-    STORE -- "selected ID" --> T
-    FEATURES -- "data requests" --> API
-    API -. "cache in store" .-> STORE
-    API --> MSW
-    MSW --> DATA
+  R[Participant / Researcher / Administrator] --> A[App shell + Router + role guards]
+  A --> F[Independent feature modules]
+  F --> AU[Sign in and profile]
+  F --> DA[Dashboard]
+  F --> AN[Dataset / Trajectories / Models]
+  F --> TA[Study tasks]
+  F --> NO[Notifications]
+  F --> SE[Settings / User administration]
+  AU --> API[One RTK Query baseApi + injectEndpoints]
+  DA --> API
+  AN --> API
+  TA --> API
+  NO --> API
+  SE --> API
+  API --> MOCK[MSW handlers + demo access rules]
+  MOCK --> DATA[Synthetic fixtures + in-memory changes]
+  A --> STORE[Redux session + selectedParticipantId + API cache]
+  TA -. invalidates .-> DA
+  TA -. invalidates .-> NO
