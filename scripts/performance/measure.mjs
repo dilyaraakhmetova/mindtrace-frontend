@@ -78,7 +78,7 @@ try {
         const search = page.getByRole('textbox', { name: 'Participant ID' });
         await page.evaluate(() => performance.mark('filter-start'));
         await search.fill('MT-1');
-        await page.getByTestId('record-count').filter({ hasText: /^1111 matching records$/ }).waitFor();
+        await page.getByTestId('record-count').filter({ hasText: /^1100 matching records$/ }).waitFor();
         const filterCommits = (await reactCommits(page)).slice(mountCommits.length);
         await page.evaluate(() => performance.mark('filter-end'));
         await search.clear();

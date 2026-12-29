@@ -9,3 +9,8 @@
 .participant-table th:last-child{width:64px}
 .participant-table tr[data-participant-row]:nth-child(odd){background:var(--mantine-color-default-hover)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.participant-table .participant-spacer td{padding:0;border:0}
+.round-chart{position:relative;height:300px;max-width:100%;padding-left:2em}
+.round-chart canvas{display:block;width:100%;height:100%}
+.round-chart-labels{position:absolute;inset:auto 3% 0 6%;display:flex;justify-content:space-between;pointer-events:none}
+.round-chart-axis{position:absolute;left:0;top:1%;bottom:11%;display:flex;flex-direction:column;justify-content:space-between}
