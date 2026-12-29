@@ -41,7 +41,7 @@ export const handlers = [
         const age = url.searchParams.get('age') ?? 'all';
         const method = url.searchParams.get('method') ?? 'all';
         const page = Math.max(1, Number(url.searchParams.get('page') || 1));
-        const pageSize = Math.min(100, Math.max(1, Number(url.searchParams.get('pageSize') || 10)));
+        const pageSize = Math.min(2000, Math.max(1, Number(url.searchParams.get('pageSize') || 10)));
         const rows = participants.map(rowOf).filter(p => p.id.toLowerCase().includes(search) && (region === 'all' || p.region === region) && (age === 'all' || p.ageGroup === age) && (method === 'all' || (method === 'missing' ? p.latestMethod === null : p.latestMethod === method)));
         const result: ParticipantPage = { rows: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, pageSize };
         return HttpResponse.json(result);

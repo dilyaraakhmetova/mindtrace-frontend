@@ -9,7 +9,7 @@ function roundFor(index: number, round: number): Round {
     const baseMethod = methods[(index + Math.floor((round - 1) / 2)) % methods.length];
     return { round, mentalHealthScore: missingScore ? null : score, method: missingMethod ? null : baseMethod };
 }
-export const participants: Participant[] = Array.from({ length: 48 }, (_, i) => ({
+export const participants: Participant[] = Array.from({ length: 2000 }, (_, i) => ({
     id: `MT-${String(i + 1).padStart(3, '0')}`,
     ageGroup: ages[i % ages.length],
     region: regions[(i * 3) % regions.length],
