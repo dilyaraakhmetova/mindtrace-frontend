@@ -65,24 +65,24 @@ try {
         const loginJS = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name));
         await page.getByRole('button', { name: 'Sign in', exact: true }).click();
         await page.getByRole('heading', { name: 'Mean recorded score by round' }).waitFor();
-        await page.locator('svg').filter({ has: page.getByText('R5', { exact: true }) }).first().waitFor();
+        await page.getByText('R5', { exact: true }).first().waitFor();
         await page.waitForLoadState('networkidle');
         const dashboardJS = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name));
         if (traced) await traceStart(cdp);
 
         await page.evaluate(() => performance.mark('dataset-navigation'));
         await page.getByRole('link', { name: 'Dataset Explorer' }).click();
-        await page.getByTestId('record-count').getByText('2000 matching records').waitFor();
+        await page.getByTestId('record-count').filter({ hasText: /^2000 matching records$/ }).waitFor();
         const initial = await page.locator('[data-participant-row]').count();
         const mountCommits = await reactCommits(page);
         const search = page.getByRole('textbox', { name: 'Participant ID' });
         await page.evaluate(() => performance.mark('filter-start'));
         await search.fill('MT-1');
-        await page.getByTestId('record-count').getByText('1111 matching records').waitFor();
+        await page.getByTestId('record-count').filter({ hasText: /^1111 matching records$/ }).waitFor();
         const filterCommits = (await reactCommits(page)).slice(mountCommits.length);
         await page.evaluate(() => performance.mark('filter-end'));
         await search.clear();
-        await page.getByTestId('record-count').getByText('2000 matching records').waitFor();
+        await page.getByTestId('record-count').filter({ hasText: /^2000 matching records$/ }).waitFor();
         await page.getByTestId('participant-scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
         await page.getByRole('button', { name: 'Open MT-2000 trajectory', exact: true }).waitFor();
         const last = await page.locator('[data-participant-row]').count();
@@ -98,9 +98,9 @@ try {
             await page.getByRole('link', { name: 'Dataset Explorer' }).click();
             await page.getByRole('button', { name: 'Test error' }).click();
             await page.getByRole('button', { name: 'Retry' }).click();
-            await page.getByTestId('record-count').getByText('2000 matching records').waitFor();
+            await page.getByTestId('record-count').filter({ hasText: /^2000 matching records$/ }).waitFor();
             await page.getByRole('textbox', { name: 'Participant ID' }).fill('nonexistent-id');
-            await page.getByTestId('record-count').getByText('0 matching records').waitFor();
+            await page.getByTestId('record-count').filter({ hasText: /^0 matching records$/ }).waitFor();
         }
         const gzipBytes = async urls => {
             const files = [...new Set(urls.map(url => new URL(url).pathname).filter(file => /\/assets\/.*\.js$/.test(file)))];
