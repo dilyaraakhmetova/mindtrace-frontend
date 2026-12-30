@@ -23,7 +23,7 @@ All accounts use password `mindtrace-demo`.
 | Role | Email | Capabilities |
 | --- | --- | --- |
 | Participant | participant@mindtrace.demo | Own dashboard and MT-001 trajectory, own task status, own notifications, profile and preferences |
-| Researcher | researcher@mindtrace.demo | Cohort dashboard, dataset search/filter/pagination, all trajectories, model comparison, task creation and assignment |
+| Researcher | researcher@mindtrace.demo | Cohort dashboard, dataset search/filter and virtualized scrolling, all trajectories, model comparison, task creation and assignment |
 | Administrator | admin@mindtrace.demo | Researcher capabilities plus user role administration |
 
 User administration prevents changing the current administrator's role and assigning participant access to an account without a linked study record. Route guards and mock handlers both check access. These are demonstrative rules, not a security boundary for real data. No registration, password recovery, external auth service or email delivery is implemented.
@@ -103,3 +103,7 @@ At larger scale, keep shared service ownership explicit, split growing mock hand
 ## Criteria and demonstration
 
 See [requirements mapping](docs/criteria.md) and [oral demonstration](docs/demo.md). The updated technical report is supplied separately so source control does not publish a student's personal report automatically.
+
+## Performance comparison
+
+See [Assignment 2 performance methods and results](docs/assignment-2.md). The baseline and optimized versions are available in the `assignment-2-baseline` and `assignment-2-optimized` branches.
